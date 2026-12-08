@@ -1,0 +1,57 @@
+name: release
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: read version and check for an existing tag
+        id: v
+        run: |
+          ver=$(grep -E '^mod_version' gradle.properties | cut -d= -f2 | tr -d ' ')
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=v$ver" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$ver" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "v$ver is already released, nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: gradle/actions/wrapper-validation@v4
+        if: steps.v.outputs.exists == 'false'
+
+      - uses: actions/setup-java@v4
+        if: steps.v.outputs.exists == 'false'
+        with:
+          java-version: 25
+          distribution: temurin
+
+      - name: build
+        if: steps.v.outputs.exists == 'false'
+        run: chmod +x ./gradlew && ./gradlew build
+
+      - name: pull notes from CHANGELOG.md
+        if: steps.v.outputs.exists == 'false'
+        env:
+          VER: ${{ steps.v.outputs.version }}
+        run: |
+          awk -v v="${VER%%-*}" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          cat notes.md
+
+      - name: publish release
+        if: steps.v.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+          VER: ${{ steps.v.outputs.version }}
+        run: |
+          gh release create "$TAG" "build/libs/Trowel-$VER.jar" \
+            --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
