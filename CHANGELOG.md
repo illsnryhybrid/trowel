@@ -1,6 +1,10 @@
 # Changelog
 
-## [1.5.1] - UNRELEASED
+## [1.5.2] - UNRELEASED
+### Changed
+- Ported to Minecraft 26.3.
+
+## [1.5.1] - 2026-10-12
 ### Changed
 - Ported to Minecraft 26.2.
 
