@@ -43,7 +43,11 @@ jobs:
         env:
           VER: ${{ steps.v.outputs.version }}
         run: |
-          awk -v v="${VER%%-*}" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          # Use the "## [1.5.2-26.3.1]" section if there is one (compatibility releases),
+          # otherwise the "## [1.5.2]" section for the mod version.
+          section() { awk -v h="## [$1]" 'index($0, h) == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md; }
+          section "$VER" > notes.md
+          grep -q '[^[:space:]]' notes.md || section "${VER%%-*}" > notes.md
           cat notes.md
 
       - name: publish release

@@ -1,5 +1,10 @@
 name: build
-on: [pull_request, push]
+on:
+  pull_request:
+  push:
+  # The mc-update watcher starts this on its PR branch, because pushes made by
+  # github-actions[bot] don't trigger push/pull_request runs by themselves.
+  workflow_dispatch:
 
 jobs:
   build:
