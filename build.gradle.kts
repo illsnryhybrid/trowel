@@ -2,6 +2,8 @@
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import java.util.zip.ZipFile as DiagZipFile // TEMPORARY diagnostic
+import java.lang.ProcessBuilder as DiagProcessBuilder // TEMPORARY diagnostic
 
 plugins {
     alias(libs.plugins.fabric.loom)
@@ -78,18 +80,17 @@ tasks.named("compileKotlin") {
         val jars = project.configurations.getByName("compileClasspath").files.filter { it.name.contains("minecraft") }
         println("DIAG jars: " + jars.joinToString { it.name })
         for (jar in jars) {
-            val names = java.util.zip.ZipFile(jar).use { z ->
+            val names = DiagZipFile(jar).use { z ->
                 z.entries().asSequence().map { it.name }
                     .filter { it.endsWith(".class") && (it.contains("Sound") || it.endsWith("/BlockItem.class") || it.endsWith("BlockBehaviour\$BlockStateBase.class")) && it.startsWith("net/minecraft/") }
                     .map { it.removeSuffix(".class").replace('/', '.') }.toList()
             }
             println("DIAG classes in ${jar.name}: " + names.joinToString())
-            val wanted = names.filter { n -> listOf("SoundSet", "BlockSounds", "SoundType", "BlockItem", "BlockStateBase").any { n.contains(it) } }
+            val wanted = names.filter { n: String -> listOf("SoundSet", "BlockSounds", "SoundType", "BlockItem", "BlockStateBase").any { n.contains(it) } }
             if (wanted.isNotEmpty()) {
-                val p = ProcessBuilder(listOf(javap, "-cp", jar.absolutePath) + wanted).redirectErrorStream(true).start()
+                val p = DiagProcessBuilder(listOf(javap, "-cp", jar.absolutePath) + wanted).redirectErrorStream(true).start()
                 p.inputStream.bufferedReader().lineSequence()
-                    .filter { l -> !l.contains("BlockStateBase") || true }
-                    .filter { l -> l.contains("class ") || l.contains("interface ") || l.contains("record ") || l.contains("Sound", true) || l.contains("pitch") || l.contains("volume") || l.contains("Holder") }
+                                        .filter { l: String -> l.contains("class ") || l.contains("interface ") || l.contains("record ") || l.contains("Sound", true) || l.contains("pitch") || l.contains("volume") || l.contains("Holder") }
                     .forEach { println("DIAG $it") }
                 p.waitFor()
             }
