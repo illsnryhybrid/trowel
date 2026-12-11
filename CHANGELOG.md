@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.5.2-26.4] - 2026-12-10
+### Changed
+- Compatibility update for Minecraft 26.4. No gameplay changes.
+
 ## [1.5.2] - 2026-12-08
 ### Changed
 - Ported to Minecraft 26.3.
