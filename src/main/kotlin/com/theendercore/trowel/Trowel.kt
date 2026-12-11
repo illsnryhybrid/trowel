@@ -52,14 +52,14 @@ class Trowel(properties: Properties) : Item(properties) {
     }
 
     private fun placeSound(c: UseOnContext) {
-        c.level.getBlockState(c.clickedPos).let {
-            c.level.playSound(
-                null, c.clickedPos, it.soundType.placeSound,
-                SoundSource.BLOCKS,
-                (it.soundType.volume + 1.0f) / 2.0f,
-                it.soundType.pitch * 0.8f
-            )
-        }
+        val sounds = c.level.getBlockState(c.clickedPos).getSounds(c.level)
+        val placeSound = sounds.placeSound().orElse(null) ?: return
+        c.level.playSound(
+            null, c.clickedPos, placeSound.value(),
+            SoundSource.BLOCKS,
+            (sounds.volume() + 1.0f) / 2.0f,
+            sounds.pitch() * 0.8f
+        )
     }
 
     private fun newPlacementContext(player: Player, stack: ItemStack, context: UseOnContext) =
